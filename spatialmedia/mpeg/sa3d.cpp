@@ -54,7 +54,7 @@ SA3DBox::~SA3DBox ( )
 }
 
 // Loads the SA3D box located at position pos in a mp4 file.
-Box *SA3DBox::load ( std::fstream &fs, uint32_t iPos, uint32_t iEnd )
+Box *SA3DBox::load ( std::fstream &fs, uint64_t iPos, uint64_t iEnd )
 {
   SA3DBox *pNewBox = NULL;
   if ( iPos < 0 )
@@ -63,12 +63,12 @@ Box *SA3DBox::load ( std::fstream &fs, uint32_t iPos, uint32_t iEnd )
   char tmp, name[4];
 
   fs.seekg( iPos );
-  uint32_t iSize = readUint32 ( fs );
+  uint64_t iSize = (uint64_t)readUint32 ( fs );
   fs.read ( name, 4 );
   // Test if iSize == 1
   // Added for 360Tube to have load and save in-sync.
   if ( iSize == 1 )  { 
-    iSize = (int32_t)readUint64 ( fs );
+    iSize = (uint64_t)readUint64 ( fs );
   }
 
   if ( 0 != memcmp ( name, constants::TAG_SA3D, sizeof ( constants::TAG_SA3D ) ) )  {
@@ -213,5 +213,4 @@ std::string SA3DBox::get_metadata_string ( )
 
   return str.str ( );
 }
-
 

@@ -28,9 +28,9 @@ Box::Box ( )
 {
   memset ( (char *)m_name, ' ', sizeof ( m_name ) );
   m_iType         = constants::Box;
-  m_iPosition     = 0;
-  m_iHeaderSize   = 0;
-  m_iContentSize  = 0;
+  m_iPosition     = 0LL;
+  m_iHeaderSize   = 0LL;
+  m_iContentSize  = 0LL;
   m_pContents     = NULL;
 }
 
@@ -179,14 +179,14 @@ const char *Box::name ( )
   return name;
 }
 
-Box *Box::load ( std::fstream &fs, uint32_t iPos, uint32_t iEnd )
+Box *Box::load ( std::fstream &fs, uint64_t iPos, uint64_t iEnd )
 {
   // Loads the box located at a position in a mp4 file
   //
 //  if ( iPos < 1 ) // iPos is None:
 //       iPos = fs.tellg ( );
 
-  uint32_t iHeaderSize, tmp = 0;
+  uint64_t iHeaderSize, tmp = 0;
   uint64_t iSize = 0LL;
   char name[4];
 
@@ -206,6 +206,7 @@ Box *Box::load ( std::fstream &fs, uint32_t iPos, uint32_t iEnd )
 
   if ( iPos + iSize > iEnd )  {
     std::cerr << "Error: Leaf box size exceeds bounds." << std::endl;
+    //std::cerr << "Size: " << iSize << " Pos: " << iPos << " End: " << iEnd << std::endl;
     return NULL;
   }
   Box *pNewBox = new Box ( );
@@ -232,12 +233,12 @@ void Box::clear ( std::vector<Box *> &list )
   list.clear ( );
 }
 
-int32_t Box::content_start ( )
+int64_t Box::content_start ( )
 {
   return m_iPosition + m_iHeaderSize;
 }
 
-void Box::save ( std::fstream &fsIn, std::fstream &fsOut, int32_t iDelta )
+void Box::save ( std::fstream &fsIn, std::fstream &fsOut, int64_t iDelta )
 {
   // Save box contents prioritizing set contents.
   // iDelta = index update amount
@@ -265,14 +266,14 @@ void Box::save ( std::fstream &fsIn, std::fstream &fsOut, int32_t iDelta )
     tag_copy ( fsIn, fsOut, m_iContentSize );
 }
 
-void Box::set ( uint8_t *pNewContents, uint32_t iSize )
+void Box::set ( uint8_t *pNewContents, uint64_t iSize )
 {
   // sets / overwrites the box contents.
   m_pContents = pNewContents;
   m_iContentSize = iSize;
 }
 
-int32_t Box::size ( )
+int64_t Box::size ( )
 {
   return m_iHeaderSize + m_iContentSize;
 }
@@ -283,7 +284,7 @@ void Box::print_structure ( const char *pIndent )
   std::cout << "[{" << m_iHeaderSize << "}, {" << m_iContentSize << "}]" << std::endl; 
 }
 
-void Box::tag_copy ( std::fstream &fsIn, std::fstream &fsOut, int32_t iSize )
+void Box::tag_copy ( std::fstream &fsIn, std::fstream &fsOut, int64_t iSize )
 {
   // Copies a block of data from fsIn to fsOut.
 
@@ -300,7 +301,7 @@ void Box::tag_copy ( std::fstream &fsIn, std::fstream &fsOut, int32_t iSize )
   fsOut.write ( (char *)m_pContents, iSize );
 }
 
-void Box::index_copy ( std::fstream &fsIn, std::fstream &fsOut, Box *pBox, bool bBigMode, int32_t iDelta )
+void Box::index_copy ( std::fstream &fsIn, std::fstream &fsOut, Box *pBox, bool bBigMode, int64_t iDelta )
 {
   // Update and copy index table for stco/co64 files.
   // pBox: box, stco/co64 box to copy.
@@ -355,7 +356,7 @@ uint64_t Box::uint64FromCont ( int32_t &iIDX )
   return be64toh ( buf.iVal );
 }
 
-void Box::index_copy_from_contents ( std::fstream &fsOut, Box *pBox, bool bBigMode, int32_t iDelta )
+void Box::index_copy_from_contents ( std::fstream &fsOut, Box *pBox, bool bBigMode, int64_t iDelta )
 {
   int32_t iIDX = 0;
 
@@ -371,19 +372,19 @@ void Box::index_copy_from_contents ( std::fstream &fsOut, Box *pBox, bool bBigMo
   }
   else  {
     for ( int i=0; i<iValues; i++ )  {
-      uint32_t iVal = uint32FromCont ( iIDX ) + iDelta;
+      uint64_t iVal = (uint64_t)uint32FromCont ( iIDX ) + iDelta;
       writeUint32 ( fsOut, iVal );
     }
   }
 }
 
-void Box::stco_copy  ( std::fstream &fsIn, std::fstream &fsOut, Box *pBox, int32_t iDelta )
+void Box::stco_copy  ( std::fstream &fsIn, std::fstream &fsOut, Box *pBox, int64_t iDelta )
 {
   // Copy for stco box.
   index_copy ( fsIn, fsOut, pBox, false, iDelta );
 }
 
-void Box::co64_copy  ( std::fstream &fsIn, std::fstream &fsOut, Box *pBox, int32_t iDelta )
+void Box::co64_copy  ( std::fstream &fsIn, std::fstream &fsOut, Box *pBox, int64_t iDelta )
 {
   // Copy for co64 box.
   index_copy ( fsIn, fsOut, pBox, true, iDelta );

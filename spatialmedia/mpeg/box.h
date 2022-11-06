@@ -30,19 +30,19 @@ class Box
     virtual ~Box ( );
     virtual int32_t type ( );
 
-    static Box *load  ( std::fstream &, uint32_t, uint32_t );
+    static Box *load  ( std::fstream &, uint64_t, uint64_t );
     static void clear ( std::vector<Box *> & );
 
-    int content_start ( );
-    virtual void save ( std::fstream &, std::fstream &, int32_t );
-    void set  ( uint8_t *, uint32_t );
-    int  size ( );
+    int64_t content_start ( );
+    virtual void save ( std::fstream &, std::fstream &, int64_t );
+    void set  ( uint8_t *, uint64_t );
+    int64_t size ( );
     const char *name( );
     virtual void print_structure ( const char * );
-    void tag_copy   ( std::fstream &, std::fstream &, int32_t );
-    void index_copy ( std::fstream &, std::fstream &, Box *, bool, int32_t );
-    void stco_copy  ( std::fstream &, std::fstream &, Box *, int32_t );
-    void co64_copy  ( std::fstream &, std::fstream &, Box *, int32_t );
+    void tag_copy   ( std::fstream &, std::fstream &, int64_t );
+    void index_copy ( std::fstream &, std::fstream &, Box *, bool, int64_t );
+    void stco_copy  ( std::fstream &, std::fstream &, Box *, int64_t );
+    void co64_copy  ( std::fstream &, std::fstream &, Box *, int64_t );
 
   public:
     static   int8_t readInt8   ( std::fstream &fs );
@@ -64,13 +64,13 @@ class Box
   private:
     uint32_t uint32FromCont ( int32_t &iIDX );
     uint64_t uint64FromCont ( int32_t &iIDX );
-    void index_copy_from_contents ( std::fstream &fsOut, Box *pBox, bool bBigMode, int32_t iDelta );
+    void index_copy_from_contents ( std::fstream &fsOut, Box *pBox, bool bBigMode, int64_t iDelta );
 
   public: 
     char      m_name[4];
-    uint32_t  m_iPosition;
-    uint32_t  m_iHeaderSize;
-    uint32_t  m_iContentSize;
+    uint64_t  m_iPosition;
+    uint64_t  m_iHeaderSize;
+    uint64_t  m_iContentSize;
     uint8_t  *m_pContents;
 };
 

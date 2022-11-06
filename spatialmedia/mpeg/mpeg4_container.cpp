@@ -29,7 +29,7 @@ Mpeg4Container::Mpeg4Container ( )
   m_pFreeBox      = NULL;
   m_pFirstMDatBox = NULL;
   m_pFTYPBox      = NULL;
-  m_iFirstMDatPos = 0;
+  m_iFirstMDatPos = 0LL;
 }
 
 Mpeg4Container::~Mpeg4Container ( )
@@ -41,7 +41,7 @@ Mpeg4Container *Mpeg4Container::load ( std::fstream &fsIn ) //, uint32_t /* iPos
 {
   // Load the mpeg4 file structure of a file.
 //  fsIn.seekg ( 0, 2 );
-  int32_t iSize = fsIn.tellg ( );
+  uint64_t iSize = (uint64_t)fsIn.tellg ( );
   std::vector<Box *> list = load_multiple ( fsIn, 0, iSize );
 
   if ( list.empty ( ) )  {
@@ -76,7 +76,7 @@ Mpeg4Container *Mpeg4Container::load ( std::fstream &fsIn ) //, uint32_t /* iPos
   }
   pNewBox->m_iFirstMDatPos  = pNewBox->m_pFirstMDatBox->m_iPosition; //m_iFirstMDatPos;
   pNewBox->m_iFirstMDatPos += pNewBox->m_pFirstMDatBox->m_iHeaderSize;
-  pNewBox->m_iContentSize   = 0;
+  pNewBox->m_iContentSize   = 0LL;
   it = pNewBox->m_listContents.begin ( );
   while ( it != pNewBox->m_listContents.end ( ) )  {
     Box *pBox = *it++;
@@ -108,11 +108,11 @@ void Mpeg4Container::print_structure ( const char *pIndent )
   }
 }
 
-void Mpeg4Container::save ( std::fstream &fsIn, std::fstream &fsOut, int32_t )
+void Mpeg4Container::save ( std::fstream &fsIn, std::fstream &fsOut, int64_t )
 {
   // Save mpeg4 filecontent to file.
   resize ( );
-  uint32_t iNewPos = 0;
+  uint64_t iNewPos = 0LL;
   std::vector<Box *>::iterator it = m_listContents.begin ( );
   while ( it != m_listContents.end () )  {
     Box *pBox = *it++;
@@ -122,7 +122,7 @@ void Mpeg4Container::save ( std::fstream &fsIn, std::fstream &fsOut, int32_t )
     }
     iNewPos += pBox->size ( );
   }
-  uint32_t iDelta = iNewPos - m_iFirstMDatPos;
+  uint64_t iDelta = iNewPos - m_iFirstMDatPos;
   it = m_listContents.begin ( );
   while ( it != m_listContents.end () )  {
     Box *pBox = *it++; 

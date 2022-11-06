@@ -38,14 +38,14 @@ Container::~Container ( )
 {
 }
 
-Box *Container::load ( std::fstream &fs, uint32_t iPos, uint32_t iEnd )
+Box *Container::load ( std::fstream &fs, uint64_t iPos, uint64_t iEnd )
 {
 //  if ( iPos == 0 )
 //       iPos = fs.tellg ( );
 
   fs.seekg ( iPos );
-  uint32_t iHeaderSize = 8;
-  uint32_t t, iSize = readUint32 ( fs );
+  uint64_t iHeaderSize = 8;
+  uint64_t t, iSize = (uint64_t)readUint32 ( fs );
   char name[4];
   fs.read ( name, 4 );
 
@@ -69,7 +69,7 @@ Box *Container::load ( std::fstream &fs, uint32_t iPos, uint32_t iEnd )
   }
 
   if( iSize == 1 )  {
-    iSize = (uint32_t)readUint64 ( fs );
+    iSize = readUint64 ( fs );
     iHeaderSize = 16;
   }
 
@@ -83,11 +83,11 @@ Box *Container::load ( std::fstream &fs, uint32_t iPos, uint32_t iEnd )
     return NULL;
   }
 
-  uint32_t iPadding = 0;
+  uint64_t iPadding = 0;
   if ( memcmp ( name, constants::TAG_STSD, 4 ) == 0 )
     iPadding = 8;
 
-  uint32_t iCurrentPos = 0;
+  uint64_t iCurrentPos = 0;
   int16_t  iSampleDescVersion = 0;
   iArrSize = (int32_t)(sizeof(constants::SOUND_SAMPLE_DESCRIPTIONS)/sizeof(constants::SOUND_SAMPLE_DESCRIPTIONS[0]));
   for ( t=0; t<iArrSize; t++ )  {
@@ -120,7 +120,7 @@ Box *Container::load ( std::fstream &fs, uint32_t iPos, uint32_t iEnd )
   pNewBox->m_iHeaderSize  = iHeaderSize;
   pNewBox->m_iContentSize = iSize - iHeaderSize;
   pNewBox->m_iPadding     = iPadding;
-  pNewBox->m_listContents = load_multiple ( fs, iPos + iHeaderSize + iPadding, iPos + iSize );
+  pNewBox->m_listContents = load_multiple ( fs, (uint64_t)(iPos + iHeaderSize + iPadding), (uint64_t)(iPos + iSize ) );
 
   if ( pNewBox->m_listContents.empty ( ) )  {
     delete pNewBox;
@@ -130,7 +130,7 @@ Box *Container::load ( std::fstream &fs, uint32_t iPos, uint32_t iEnd )
   return pNewBox;
 }
 
-std::vector<Box *> Container::load_multiple ( std::fstream &fs, uint32_t iPos, uint32_t iEnd )
+std::vector<Box *> Container::load_multiple ( std::fstream &fs, uint64_t iPos, uint64_t iEnd )
 {
   std::vector<Box *> list, empty;
   while ( iPos < iEnd )  {
@@ -164,8 +164,8 @@ void Container::resize ( )
 void Container::print_structure ( const char *pIndent )
 {
   // Prints the box structure and recurses on contents."""
-  uint32_t iSize1 = m_iHeaderSize;
-  uint32_t iSize2 = m_iContentSize;
+  uint64_t iSize1 = m_iHeaderSize;
+  uint64_t iSize2 = m_iContentSize;
   std::cout <<  "{" << pIndent << "} {" << name ( ) << "} [{" << iSize1 << "}, {" << iSize2 << "}]" << std::endl;
 
   int32_t iCount = m_listContents.size ( );
@@ -246,7 +246,7 @@ bool Container::merge ( Box *pElem )
   return true;
 }
 
-void Container::save ( std::fstream &fsIn, std::fstream &fsOut, int32_t iDelta )
+void Container::save ( std::fstream &fsIn, std::fstream &fsOut, int64_t iDelta )
 {
   // Saves box to out_fh reading uncached content from in_fh.
   // iDelta : file change size for updating stco and co64 files.

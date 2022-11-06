@@ -41,7 +41,7 @@ class SA3DBox : public Box
     virtual ~SA3DBox ( );
 
     // Loads the SA3D box located at position pos in a mp4 file.
-    static Box *load ( std::fstream &fs, uint32_t iPos, uint32_t iEnd );
+    static Box *load ( std::fstream &fs, uint64_t iPos, uint64_t iEnd );
 
     static Box *create ( int32_t iNumChannels, AudioMetadata & );
 
