@@ -60,30 +60,39 @@ Box *SA3DBox::load ( std::fstream &fs, uint64_t iPos, uint64_t iEnd )
   if ( iPos < 0 )
        iPos = fs.tellg ( );
 
-  char tmp, name[4];
+  char name[4];
 
   fs.seekg( iPos );
   uint64_t iSize = (uint64_t)readUint32 ( fs );
+  uint64_t iHeaderSize = 8;
   fs.read ( name, 4 );
   // Test if iSize == 1
   // Added for 360Tube to have load and save in-sync.
   if ( iSize == 1 )  { 
     iSize = (uint64_t)readUint64 ( fs );
+    iHeaderSize = 16;
   }
 
-  if ( 0 != memcmp ( name, constants::TAG_SA3D, sizeof ( constants::TAG_SA3D ) ) )  {
+  if ( 0 != memcmp ( name, constants::TAG_SA3D, 4 ) )  {
     std::cerr << "Error: box is not an SA3D box." << std::endl;
     return NULL;
   }
 
-  if ( iPos + iSize > iEnd )  {
+  constexpr uint64_t kFixedContentSize = 1 + 1 + 4 + 1 + 1 + 4;
+  if ( iSize < iHeaderSize + kFixedContentSize )  {
+    std::cerr << "Error: SA3D box is too small." << std::endl;
+    return NULL;
+  }
+
+  if ( iPos > iEnd || iSize > iEnd - iPos )  {
     std::cerr << "Error: SA3D box size exceeds bounds." << std::endl;
     return NULL;
   }
 
   pNewBox = new SA3DBox ( );
   pNewBox->m_iPosition = iPos;
-  pNewBox->m_iContentSize    = iSize - pNewBox->m_iHeaderSize;
+  pNewBox->m_iHeaderSize     = iHeaderSize;
+  pNewBox->m_iContentSize    = iSize - iHeaderSize;
   pNewBox->m_iVersion        = readUint8  ( fs );
   pNewBox->m_iAmbisonicType  = readUint8  ( fs );
   pNewBox->m_iAmbisonicOrder = readUint32 ( fs );
@@ -91,7 +100,14 @@ Box *SA3DBox::load ( std::fstream &fs, uint64_t iPos, uint64_t iEnd )
   pNewBox->m_iAmbisonicNormalization   = readUint8 ( fs );
   pNewBox->m_iNumChannels    = readUint32 ( fs );
 
-  for ( int i=0; i< pNewBox->m_iNumChannels; i++ )  {
+  const uint64_t channelMapBytes = pNewBox->m_iContentSize - kFixedContentSize;
+  if ( pNewBox->m_iNumChannels > channelMapBytes / sizeof(uint32_t) ) {
+    std::cerr << "Error: SA3D channel map exceeds box bounds." << std::endl;
+    delete pNewBox;
+    return NULL;
+  }
+
+  for ( auto i = 0U; i< pNewBox->m_iNumChannels; i++ )  {
     uint32_t iVal = readUint32 ( fs );
     pNewBox->m_ChannelMap.push_back ( iVal );
   }
@@ -213,4 +229,3 @@ std::string SA3DBox::get_metadata_string ( )
 
   return str.str ( );
 }
-
